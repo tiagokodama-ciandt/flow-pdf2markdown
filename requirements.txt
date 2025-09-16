@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+python-multipart
+python-dotenv
+langchain
+openai
+pypdf
+python-markdown
+pydantic-settings
+langchain-community
+langchain-openai 
