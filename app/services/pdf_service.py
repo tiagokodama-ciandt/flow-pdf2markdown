@@ -1,17 +1,18 @@
 
 import os
 from langchain.document_loaders import PyPDFLoader
-from langchain_openai import ChatOpenAI
-from langchain.prompts import PromptTemplate
 from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain.chat_models import init_chat_model
 
+from app.config import OPENAI_API_KEY
 
 class PDFService:
     def __init__(self):
-        self.llm = ChatOpenAI(
+        self.llm = init_chat_model(
             base_url="https://flow.ciandt.com/ai-orchestration-api/v1/openai",
             model="gpt-4o-mini",
             default_headers={"FlowAgent": "Flow Api"},
+            api_key=OPENAI_API_KEY,
         )
 
     def process_pdf(self, file_content: bytes) -> str:
@@ -29,23 +30,15 @@ class PDFService:
         # Extract text from PDF
         pdf_text = ""
         for doc in documents:
-            pdf_text += doc.page_content + "\n\n"
+            pdf_text += doc.page_content + "\n"
 
         # Create prompt for conversion to markdown
-        prompt = PromptTemplate(
-            input_variables=["text"],
-            template="""Convert the following text to well-formatted markdown.
-            Preserve all important formatting, headers, lists, and tables: 
-            {text}"""
-        )
-
-        llm = self.llm
-        chain = prompt | llm
-
-        response = chain.invoke({"text": pdf_text})
-
-        markdown = response.content
+        prompt = f"""Convert the following text to well-formatted markdown.
+            Preserve all important formatting, headers, lists, and tables:\n\n 
+            {pdf_text}"""
+        
+        response = self.llm.invoke(prompt)
 
         os.remove(temp_file_path)
 
-        return markdown
+        return response.text()
